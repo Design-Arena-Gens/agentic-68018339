@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Stack: A Field Manual</title>
+    <meta name="description" content="A stark, typewriter-aesthetic field manual to mastering the stack data structure with history, intuition, and Python tactics." />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="header">
+        <h1 class="title">THE STACK ? A FIELD MANUAL</h1>
+        <p class="dek">How to think in LIFO, write clean stack code, and solve problems like a seasoned engineer.</p>
+        <div class="divider"></div>
+      </header>
+
+      <main class="content" role="main">
+        <article>
+          <section>
+            <h2>1) What a Stack Really Is</h2>
+            <p>
+              A stack is a disciplined line: last in, first out. You push an item on the top, you pop the top back off. That?s it. The power lives in that constraint. When you choose a stack, you are choosing a story about time: the most recent thing is the first thing you?ll revisit.
+            </p>
+            <p>
+              Historically, the idea matured in the 1950s. Klaus Samelson and Friedrich L. Bauer described the push-down store; Edsger Dijkstra championed systematic use; hardware stacks later made call/return cheap and reliable. The terms <em>push</em> and <em>pop</em> stuck. Today, your program?s call stack still keeps the faith.
+            </p>
+            <ul class="bullet">
+              <li><strong>Core ops</strong>: push(x), pop() ? x, peek() ? x, empty() ? bool, size() ? int</li>
+              <li><strong>Cost model</strong>: each op should be O(1) amortized, memory O(n)</li>
+              <li><strong>Contract</strong>: behave like a well-run newsroom inbox?always handle the latest lead first</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2>2) When to Reach for a Stack</h2>
+            <ul class="bullet">
+              <li><strong>Nesting and structure</strong>: parentheses/brackets validation, XML/HTML well-formedness</li>
+              <li><strong>Undo/redo</strong>: editors, state time-travel</li>
+              <li><strong>Expression handling</strong>: infix ? postfix, evaluate RPN</li>
+              <li><strong>Graph search</strong>: depth-first search (iterative)</li>
+              <li><strong>Backtracking</strong>: Sudoku, N-Queens, pathfinding, parsing</li>
+              <li><strong>Monotonic tricks</strong>: next greater element, stock span, histogram area</li>
+              <li><strong>Function calls</strong>: simulating recursion when recursion depth is a risk</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2>3) Pitfalls to Avoid</h2>
+            <ul class="bullet">
+              <li><strong>Silent underflow</strong>: popping an empty stack?always guard or raise</li>
+              <li><strong>Misordered conditionals</strong>: especially in bracket matching?compare the correct pairs</li>
+              <li><strong>Leaky abstractions</strong>: mixing stack with queue semantics?pick one mental model</li>
+              <li><strong>Recursion limits</strong>: Python recursion hits limits?use an explicit stack to go deep</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2>4) Python: The Cleanest Ways to Use a Stack</h2>
+            <p>Python gives you several stack-like options. Choose based on constraints.</p>
+            <div class="code">
+<pre><code class="language-python"># 4.1 Built-in list (fast push/pop at the end)
+stack = []
+stack.append(10)      # push
+stack.append(20)
+top = stack.pop()     # pop ? 20
+peek = stack[-1]      # peek ? 10
+is_empty = not stack
+</code></pre>
+            </div>
+            <div class="code">
+<pre><code class="language-python"># 4.2 collections.deque (thread-safe-ish ops, stable O(1) at ends)
+from collections import deque
+stack = deque()
+stack.append('a')     # push
+stack.append('b')
+stack.pop()           # 'b'
+</code></pre>
+            </div>
+            <div class="code">
+<pre><code class="language-python"># 4.3 queue.LifoQueue (when you need blocking semantics)
+from queue import LifoQueue
+s = LifoQueue(maxsize=0)  # infinite size
+s.put(1)
+s.put(2)
+s.get()                   # 2 (blocks if empty)
+</code></pre>
+            </div>
+            <div class="code">
+<pre><code class="language-python"># 4.4 A minimal Stack class (clear API, easy testing)
+class Stack:
+    def __init__(self):
+        self._items = []
+    def push(self, item):
+        self._items.append(item)
+    def pop(self):
+        if not self._items:
+            raise IndexError('pop from empty stack')
+        return self._items.pop()
+    def peek(self):
+        if not self._items:
+            raise IndexError('peek from empty stack')
+        return self._items[-1]
+    def empty(self):
+        return not self._items
+    def size(self):
+        return len(self._items)
+</code></pre>
+            </div>
+          </section>
+
+          <section>
+            <h2>5) Idioms That Make You Dangerous</h2>
+            <div class="code">
+<pre><code class="language-python"># 5.1 Parentheses checker (all types)
+PAIRS = {')': '(', ']': '[', '}': '{'}
+OPEN = set(PAIRS.values())
+
+def is_balanced(s: str) -> bool:
+    st = []
+    for ch in s:
+        if ch in OPEN:
+            st.append(ch)
+        elif ch in PAIRS:
+            if not st or st.pop() != PAIRS[ch]:
+                return False
+    return not st
+</code></pre>
+            </div>
+            <div class="code">
+<pre><code class="language-python"># 5.2 Evaluate Reverse Polish Notation
+import operator
+OPS = {
+    '+': operator.add,
+    '-': operator.sub,
+    '*': operator.mul,
+    '/': lambda a, b: int(a / b),  # truncate toward 0
+}
+
+def eval_rpn(tokens):
+    st = []
+    for t in tokens:
+        if t in OPS:
+            b, a = st.pop(), st.pop()
+            st.append(OPS[t](a, b))
+        else:
+            st.append(int(t))
+    return st.pop()
+</code></pre>
+            </div>
+            <div class="code">
+<pre><code class="language-python"># 5.3 Iterative DFS (no recursion depth issues)
+
+def dfs(graph, start):
+    visited, order = set(), []
+    st = [start]
+    while st:
+        node = st.pop()
+        if node in visited:
+            continue
+        visited.add(node)
+        order.append(node)
+        # push neighbors in reverse to mimic recursive order if desired
+        for nei in reversed(graph.get(node, [])):
+            if nei not in visited:
+                st.append(nei)
+    return order
+</code></pre>
+            </div>
+            <div class="code">
+<pre><code class="language-python"># 5.4 Monotonic stack: Next Greater Element (to the right)
+
+def next_greater(nums):
+    res = [-1] * len(nums)
+    st = []  # stack of indices, values decreasing
+    for i, x in enumerate(nums):
+        while st and nums[st[-1]] &lt; x:
+            res[st.pop()] = x
+        st.append(i)
+    return res
+</code></pre>
+            </div>
+            <div class="code">
+<pre><code class="language-python"># 5.5 Largest Rectangle in Histogram (classic)
+
+def largest_rectangle(heights):
+    st = []
+    best = 0
+    for i, h in enumerate(heights + [0]):
+        start = i
+        while st and st[-1][1] &gt; h:
+            idx, height = st.pop()
+            best = max(best, height * (i - idx))
+            start = idx
+        st.append((start, h))
+    return best
+</code></pre>
+            </div>
+          </section>
+
+          <section>
+            <h2>6) Design Patterns with a Stack Mindset</h2>
+            <ul class="bullet">
+              <li><strong>Command pattern</strong>: push actions for undo/redo</li>
+              <li><strong>State snapshotting</strong>: push states; pop to rewind</li>
+              <li><strong>Parser design</strong>: operator and operand stacks; Pratt or Shunting Yard</li>
+              <li><strong>Backtracking engines</strong>: push decisions; pop on failure to explore alternatives</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2>7) Performance Truths</h2>
+            <ul class="bullet">
+              <li><strong>Amortized O(1)</strong>: Python list append/pop at end are amortized O(1)</li>
+              <li><strong>Locality</strong>: lists are contiguous?good cache behavior</li>
+              <li><strong>Threading</strong>: use <code>LifoQueue</code> for blocking cross-thread stacks</li>
+              <li><strong>Memory</strong>: prefer integers and small tuples; avoid large object churn in tight loops</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2>8) Checklist: How to Solve Any Stack Problem</h2>
+            <ol class="steps">
+              <li>Name your invariant: what must be true about the top?</li>
+              <li>Choose data: list, deque, or LifoQueue?</li>
+              <li>Define push/pop semantics in one sentence.</li>
+              <li>Walk one example by hand; write down the stack after each step.</li>
+              <li>Codify guard rails: underflow checks, pairing rules, boundary sentinels.</li>
+              <li>Measure: time/space; worst and average; constraints.</li>
+              <li>Simplify: can a monotonic variant collapse nested loops?</li>
+            </ol>
+          </section>
+
+          <section>
+            <h2>9) Tiny Tactics Most People Miss</h2>
+            <ul class="bullet">
+              <li><strong>Sentinels</strong>: push a sentinel to avoid empty checks inside loops</li>
+              <li><strong>Index stacks</strong>: store indices, not values, to compute widths and ranges</li>
+              <li><strong>Pairing maps</strong>: keep a dict for bracket pairs?no long if/elif ladders</li>
+              <li><strong>Reverse pushing</strong>: push in reverse order to control traversal sequence</li>
+              <li><strong>Batch popping</strong>: while-top-violates-invariant: pop()</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2>10) Historical Notes (for real)</h2>
+            <p>
+              1957: Bauer and Samelson formalize the push-down store for ALGOL translation. 1960s: stacks become architectural, enabling re-entrant procedures and tidy call frames. Dijkstra?s disciplined thinking spreads the habit: correctness through invariants. What you use daily?function calls, exceptions, defer/with?is a living descendant.
+            </p>
+          </section>
+
+          <section>
+            <h2>11) Keep This in Your Head</h2>
+            <ul class="bullet">
+              <li><strong>LIFO</strong> is a promise about recency and order</li>
+              <li><strong>Invariant</strong> design is the whole game</li>
+              <li><strong>Model first</strong>, code second?walk the stack by hand</li>
+              <li><strong>Prefer clarity</strong>: one stack, one invariant; name it</li>
+              <li><strong>Measure</strong> and choose the right Python container for the job</li>
+            </ul>
+          </section>
+        </article>
+      </main>
+
+      <footer class="footer">
+        <div class="divider"></div>
+        <p>Typed like a newsroom note ? black ink, white paper, no fluff.</p>
+      </footer>
+    </div>
+
+    <div class="texture texture-paper"></div>
+    <div class="texture texture-noise"></div>
+    <div class="texture texture-splatters"></div>
+  </body>
+</html>
